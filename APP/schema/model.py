@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class StatutTache(StrEnum):
@@ -22,6 +22,13 @@ class TacheCreate(BaseModel):
     statut: StatutTache = StatutTache.en_attente
     date_echeance: datetime | None = None
 
+    @field_validator("date_echeance")
+    @classmethod
+    def exiger_fuseau(cls, valeur: datetime | None) -> datetime | None:
+        if valeur is not None and valeur.tzinfo is None:
+            raise ValueError("date_echeance doit inclure un fuseau horaire")
+        return valeur
+
 
 class TacheUpdate(BaseModel):
     """Mise à jour partielle : seuls les champs envoyés sont appliqués."""
@@ -35,6 +42,13 @@ class TacheUpdate(BaseModel):
     )
     statut: StatutTache | None = None
     date_echeance: datetime | None = None
+
+    @field_validator("date_echeance")
+    @classmethod
+    def exiger_fuseau(cls, valeur: datetime | None) -> datetime | None:
+        if valeur is not None and valeur.tzinfo is None:
+            raise ValueError("date_echeance doit inclure un fuseau horaire")
+        return valeur
 
     @model_validator(mode="after")
     def refuser_null_obligatoires(self) -> "TacheUpdate":

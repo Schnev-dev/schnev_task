@@ -9,7 +9,6 @@ from APP.database.database import (
     connecter,
     creer_etape,
     creer_tache,
-    initialiser,
     lire_etape,
     lire_tache,
     lister_etapes,
@@ -26,7 +25,6 @@ router = APIRouter(prefix="/taches", tags=["taches"])
 
 def get_conn():
     conn = connecter()
-    initialiser(conn)
     try:
         yield conn
     finally:

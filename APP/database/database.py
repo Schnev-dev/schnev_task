@@ -15,7 +15,7 @@ COLONNES_TACHE = (
     "date_fin",
     "date_modification",
 )
-COLONNES_ETAPE = ("titre", "position", "terminee")
+COLONNES_ETAPE = ("titre", "position", "terminee", "date_terminee")
 
 
 class TacheIntrouvable(LookupError):
@@ -27,7 +27,10 @@ class EtapeIntrouvable(LookupError):
 
 
 def connecter(chemin: str | Path | None = None) -> sqlite3.Connection:
-    conn = sqlite3.connect(CHEMIN_DEFAUT if chemin is None else chemin)
+    conn = sqlite3.connect(
+        CHEMIN_DEFAUT if chemin is None else chemin,
+        check_same_thread=False,
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     if conn.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
@@ -58,10 +61,16 @@ def initialiser(conn: sqlite3.Connection) -> None:
             titre TEXT NOT NULL,
             position INTEGER NOT NULL,
             terminee INTEGER NOT NULL DEFAULT 0 CHECK (terminee IN (0, 1)),
+            date_terminee TEXT,
             FOREIGN KEY (tache_id) REFERENCES taches (id) ON DELETE CASCADE
         );
         """
     )
+    colonnes_etapes = {
+        ligne["name"] for ligne in conn.execute("PRAGMA table_info(etapes)")
+    }
+    if "date_terminee" not in colonnes_etapes:
+        conn.execute("ALTER TABLE etapes ADD COLUMN date_terminee TEXT")
     conn.commit()
 
 
@@ -105,14 +114,15 @@ def lister_taches(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 def modifier_tache(
     conn: sqlite3.Connection, tache_id: int, maj: TacheUpdate
 ) -> dict[str, Any]:
-    lire_tache(conn, tache_id)
+    ligne_actuelle = lire_tache(conn, tache_id)
     envoyes = _normaliser_tache(maj.champs_envoyes())
     if not envoyes:
         return lire_tache(conn, tache_id)
 
     if "statut" in envoyes:
         if envoyes["statut"] == StatutTache.terminee.value:
-            envoyes["date_fin"] = _maintenant()
+            if ligne_actuelle["statut"] != StatutTache.terminee.value:
+                envoyes["date_fin"] = _maintenant()
         else:
             envoyes["date_fin"] = None
     envoyes["date_modification"] = _maintenant()
@@ -135,12 +145,13 @@ def creer_etape(
     terminee: bool = False,
 ) -> dict[str, Any]:
     lire_tache(conn, tache_id)
+    date_terminee = _maintenant() if terminee else None
     curseur = conn.execute(
         """
-        INSERT INTO etapes (tache_id, titre, position, terminee)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO etapes (tache_id, titre, position, terminee, date_terminee)
+        VALUES (?, ?, ?, ?, ?)
         """,
-        (tache_id, titre, position, int(terminee)),
+        (tache_id, titre, position, int(terminee), date_terminee),
     )
     conn.commit()
     return lire_etape(conn, tache_id, curseur.lastrowid)
@@ -172,12 +183,18 @@ def modifier_etape(
     etape_id: int,
     **champs: Any,
 ) -> dict[str, Any]:
-    _exiger_couple(conn, tache_id, etape_id)
+    ligne_actuelle = _ligne_etape(conn, tache_id, etape_id)
     for nom in ("titre", "position", "terminee"):
         if nom in champs and champs[nom] is None:
             raise ValueError(f"{nom} ne peut pas être null")
     if "terminee" in champs:
-        champs["terminee"] = int(bool(champs["terminee"]))
+        terminee = bool(champs["terminee"])
+        champs["terminee"] = int(terminee)
+        if terminee:
+            if not bool(ligne_actuelle["terminee"]):
+                champs["date_terminee"] = _maintenant()
+        else:
+            champs["date_terminee"] = None
     _executer_maj(
         conn,
         "etapes",
@@ -202,12 +219,19 @@ def supprimer_etape(conn: sqlite3.Connection, tache_id: int, etape_id: int) -> N
 
 
 def _exiger_couple(conn: sqlite3.Connection, tache_id: int, etape_id: int) -> None:
+    _ligne_etape(conn, tache_id, etape_id)
+
+
+def _ligne_etape(
+    conn: sqlite3.Connection, tache_id: int, etape_id: int
+) -> sqlite3.Row:
     ligne = conn.execute(
-        "SELECT 1 FROM etapes WHERE id = ? AND tache_id = ?",
+        "SELECT * FROM etapes WHERE id = ? AND tache_id = ?",
         (etape_id, tache_id),
     ).fetchone()
     if ligne is None:
         raise EtapeIntrouvable(tache_id, etape_id)
+    return ligne
 
 
 def _normaliser_tache(envoyes: dict[str, Any]) -> dict[str, Any]:
@@ -253,4 +277,4 @@ def _maintenant() -> str:
 def _iso(valeur: datetime | None) -> str | None:
     if valeur is None:
         return None
-    return valeur.isoformat()
+    return valeur.astimezone(timezone.utc).isoformat()
