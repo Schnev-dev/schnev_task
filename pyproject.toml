@@ -1,0 +1,19 @@
+[project]
+name = "my-tasks"
+version = "0.1.0"
+description = "api pour gerer mes taches au quotidient"
+authors = [
+    {name = "Schnev-dev",email = "schnevthompson@proton.me"}
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi[standard] (>=0.165.2,<0.166.0)"
+]
+
+
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
