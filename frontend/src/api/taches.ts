@@ -1,14 +1,35 @@
 import { requete } from "./http";
 import type { Etape, Tache, TacheDetail, TacheInput } from "../types";
 
+export interface StatistiquesBilan {
+  periode_jours: number;
+  taches_total: number;
+  taches_terminees: number;
+  taches_terminees_periode: number;
+  taches_en_cours: number;
+  taches_en_attente: number;
+  taches_en_retard: number;
+  taches_avec_echeance: number;
+  taches_terminees_a_temps: number;
+  taux_acheve_a_temps: number;
+  etapes_total: number;
+  etapes_terminees: number;
+  etapes_cochees_periode: number;
+}
+
 export interface Bilan {
+  id: string;
   date_generation: string;
+  periode_jours: number;
   taches_analysees: number;
+  statistiques: StatistiquesBilan;
   rapport: string;
 }
 
-export async function demanderBilan(): Promise<Bilan> {
-  return requete<Bilan>(`${BASE}/bilan`, { method: "POST" });
+export async function demanderBilan(periodeJours: number): Promise<Bilan> {
+  return requete<Bilan>(`${BASE}/bilan?periode_jours=${periodeJours}`, {
+    method: "POST",
+  });
 }
 
 const BASE = import.meta.env.VITE_API_URL ?? "/api";

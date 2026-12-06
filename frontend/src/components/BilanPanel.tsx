@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { demanderBilan, type Bilan } from "../api/taches";
 import { messageErreur } from "../api/http";
+
+const PERIODES = [7, 30, 90];
 
 /** Rendu minimaliste du markdown du rapport : titres ## et **gras**. */
 function rendreRapport(rapport: string) {
@@ -28,10 +31,23 @@ function formater(texte: string) {
   );
 }
 
+function Carte({ valeur, libelle }: { valeur: string | number; libelle: string }) {
+  return (
+    <div className="bilan-carte">
+      <span className="bilan-carte-valeur">{valeur}</span>
+      <span className="bilan-carte-libelle">{libelle}</span>
+    </div>
+  );
+}
+
 export function BilanPanel({ onRetour }: { onRetour: () => void }) {
-  const bilan = useMutation({ mutationFn: demanderBilan });
+  const [periode, setPeriode] = useState(30);
+  const bilan = useMutation({
+    mutationFn: (periodeJours: number) => demanderBilan(periodeJours),
+  });
 
   const resultat: Bilan | undefined = bilan.data;
+  const stats = resultat?.statistiques;
 
   return (
     <div className="detail bilan">
@@ -42,14 +58,27 @@ export function BilanPanel({ onRetour }: { onRetour: () => void }) {
         <div>
           <h2>Bilan de performance</h2>
           <p className="progression-texte">
-            Analyse de tes tâches par OpenCode : avancement, score et conseils.
+            Les chiffres sont calculés par le backend ; OpenCode les commente.
           </p>
         </div>
-        <div className="detail-actions">
+        <div className="detail-actions bilan-outils">
+          <label className="champ bilan-periode">
+            <span className="visuellement-cache">Période en jours</span>
+            <select
+              value={periode}
+              onChange={(e) => setPeriode(Number(e.target.value))}
+            >
+              {PERIODES.map((p) => (
+                <option key={p} value={p}>
+                  {p} derniers jours
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="bouton-principal"
-            onClick={() => bilan.mutate()}
+            onClick={() => bilan.mutate(periode)}
             disabled={bilan.isPending}
           >
             {bilan.isPending ? "Analyse en cours…" : "Générer le bilan"}
@@ -59,7 +88,7 @@ export function BilanPanel({ onRetour }: { onRetour: () => void }) {
 
       {bilan.isPending && (
         <p className="chargement">
-          OpenCode analyse tes tâches… Cela peut prendre jusqu'à une minute.
+          OpenCode analyse tes chiffres… Cela peut prendre jusqu'à une minute.
         </p>
       )}
 
@@ -69,13 +98,43 @@ export function BilanPanel({ onRetour }: { onRetour: () => void }) {
         </p>
       )}
 
+      {stats && (
+        <section className="bilan-chiffres" aria-label="Chiffres du bilan">
+          <div className="bilan-grille">
+            <Carte
+              valeur={`${stats.taches_terminees_periode}`}
+              libelle={`tâche(s) terminée(s) sur ${stats.periode_jours} j`}
+            />
+            <Carte
+              valeur={`${stats.taux_acheve_a_temps} %`}
+              libelle="terminées à temps (avec échéance)"
+            />
+            <Carte
+              valeur={`${stats.etapes_cochees_periode}`}
+              libelle={`étape(s) cochée(s) sur ${stats.periode_jours} j`}
+            />
+            <Carte valeur={`${stats.taches_en_retard}`} libelle="tâche(s) en retard" />
+            <Carte
+              valeur={`${stats.taches_terminees}/${stats.taches_total}`}
+              libelle="tâches terminées (total)"
+            />
+            <Carte
+              valeur={`${stats.etapes_terminees}/${stats.etapes_total}`}
+              libelle="étapes cochées (total)"
+            />
+          </div>
+          <p className="bilan-meta">
+            Bilan n° {resultat!.id} ·{" "}
+            {new Date(resultat!.date_generation).toLocaleString("fr-FR")} ·{" "}
+            {resultat!.taches_analysees} tâche(s) analysée(s) ·{" "}
+            {stats.taches_en_cours} en cours, {stats.taches_en_attente} en
+            attente
+          </p>
+        </section>
+      )}
+
       {resultat && (
         <section className="bilan-rapport" aria-live="polite">
-          <p className="bilan-meta">
-            Généré le{" "}
-            {new Date(resultat.date_generation).toLocaleString("fr-FR")} ·{" "}
-            {resultat.taches_analysees} tâche(s) analysée(s)
-          </p>
           <div className="bilan-contenu">{rendreRapport(resultat.rapport)}</div>
         </section>
       )}

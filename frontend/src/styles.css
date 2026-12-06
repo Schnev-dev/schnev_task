@@ -542,10 +542,49 @@ button:focus-visible {
   margin-top: 0.5rem;
 }
 
+.bilan-outils {
+  align-items: flex-end;
+}
+
+.bilan-periode select {
+  width: auto;
+}
+
+.bilan-chiffres {
+  margin-bottom: 1rem;
+}
+
+.bilan-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.bilan-carte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  background: var(--bleu-clair);
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+}
+
+.bilan-carte-valeur {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--bleu-fonce);
+}
+
+.bilan-carte-libelle {
+  font-size: 0.75rem;
+  color: var(--texte-doux);
+}
+
 .bilan-meta {
   color: var(--texte-doux);
   font-size: 0.85rem;
-  margin: 0 0 1rem;
+  margin: 0.75rem 0 0;
 }
 
 .bilan-contenu {
