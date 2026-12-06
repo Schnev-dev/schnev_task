@@ -39,3 +39,5 @@ Thumbs.db
 
 # Logs
 *.log
+# Bilans OpenCode (données personnelles)
+bilans/

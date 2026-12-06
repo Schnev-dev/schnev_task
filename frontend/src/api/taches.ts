@@ -1,6 +1,16 @@
 import { requete } from "./http";
 import type { Etape, Tache, TacheDetail, TacheInput } from "../types";
 
+export interface Bilan {
+  date_generation: string;
+  taches_analysees: number;
+  rapport: string;
+}
+
+export async function demanderBilan(): Promise<Bilan> {
+  return requete<Bilan>(`${BASE}/bilan`, { method: "POST" });
+}
+
 const BASE = import.meta.env.VITE_API_URL ?? "/api";
 
 export interface EtapeInput {

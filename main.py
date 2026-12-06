@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from APP.database.database import connecter, initialiser
 from APP.router import router
+from APP.bilan import router as bilan_router
 
 
 @asynccontextmanager
@@ -18,6 +19,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(router)
+app.include_router(bilan_router)
 
 if __name__ == "__main__":
     import uvicorn

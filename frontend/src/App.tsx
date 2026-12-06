@@ -6,11 +6,13 @@ import { messageErreur } from "./api/http";
 import { TaskList } from "./components/TaskList";
 import { TaskDetail } from "./components/TaskDetail";
 import { TaskForm } from "./components/TaskForm";
+import { BilanPanel } from "./components/BilanPanel";
 
 export default function App() {
   const queryClient = useQueryClient();
   const [selectionId, setSelectionId] = useState<number | null>(null);
   const [vueDetail, setVueDetail] = useState(false);
+  const [vueBilan, setVueBilan] = useState(false);
   const [formulaire, setFormulaire] = useState<
     | { mode: "creation" }
     | { mode: "modification"; tache: Tache | TacheDetail }
@@ -37,6 +39,12 @@ export default function App() {
 
   function selectionner(id: number) {
     setSelectionId(id);
+    setVueBilan(false);
+    setVueDetail(true);
+  }
+
+  function voirBilan() {
+    setVueBilan(true);
     setVueDetail(true);
   }
 
@@ -70,12 +78,15 @@ export default function App() {
             selectionId={selectionId}
             onSelect={selectionner}
             onCreer={() => setFormulaire({ mode: "creation" })}
+            onBilan={voirBilan}
           />
         )}
       </aside>
 
       <main className="panneau-detail" aria-label="Détail de la tâche">
-        {selectionId === null ? (
+        {vueBilan ? (
+          <BilanPanel onRetour={() => { setVueBilan(false); setVueDetail(false); }} />
+        ) : selectionId === null ? (
           <div className="detail detail-vide">
             <p className="vide">
               Sélectionnez une tâche pour voir son détail, ou créez-en une nouvelle.

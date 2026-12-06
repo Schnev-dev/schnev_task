@@ -9,6 +9,7 @@ interface Props {
   selectionId: number | null;
   onSelect: (id: number) => void;
   onCreer: () => void;
+  onBilan: () => void;
 }
 
 function formaterDate(iso: string | null): string {
@@ -24,7 +25,7 @@ function formaterDate(iso: string | null): string {
   });
 }
 
-export function TaskList({ taches, occupees, selectionId, onSelect, onCreer }: Props) {
+export function TaskList({ taches, occupees, selectionId, onSelect, onCreer, onBilan }: Props) {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<StatutTache | "tous">("tous");
 
@@ -41,9 +42,14 @@ export function TaskList({ taches, occupees, selectionId, onSelect, onCreer }: P
     <div className="liste">
       <header className="liste-entete">
         <h1>Schnev Task</h1>
-        <button type="button" className="bouton-principal" onClick={onCreer}>
-          + Nouvelle tâche
-        </button>
+        <div className="liste-entete-actions">
+          <button type="button" className="bouton-secondaire" onClick={onBilan}>
+            Bilan
+          </button>
+          <button type="button" className="bouton-principal" onClick={onCreer}>
+            + Nouvelle tâche
+          </button>
+        </div>
       </header>
       <div className="liste-outils">
         <label className="champ recherche">
