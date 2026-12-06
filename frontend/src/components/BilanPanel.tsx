@@ -106,8 +106,12 @@ export function BilanPanel({ onRetour }: { onRetour: () => void }) {
               libelle={`tâche(s) terminée(s) sur ${stats.periode_jours} j`}
             />
             <Carte
-              valeur={`${stats.taux_acheve_a_temps} %`}
-              libelle="terminées à temps (avec échéance)"
+              valeur={
+                stats.ponctualite_denominateur === 0
+                  ? "aucune donnée"
+                  : `${stats.taux_acheve_a_temps} % (${stats.ponctualite_numerateur}/${stats.ponctualite_denominateur})`
+              }
+              libelle="terminées à temps (période)"
             />
             <Carte
               valeur={`${stats.etapes_cochees_periode}`}
@@ -130,6 +134,13 @@ export function BilanPanel({ onRetour }: { onRetour: () => void }) {
             {stats.taches_en_cours} en cours, {stats.taches_en_attente} en
             attente
           </p>
+          {stats.taches_echeance_non_exploitable > 0 && (
+            <p className="erreur" role="alert">
+              {stats.taches_echeance_non_exploitable} échéance(s) sans fuseau
+              horaire : exclues du calcul des retards et de la ponctualité.
+              Corrige la ou les tâches concernées.
+            </p>
+          )}
         </section>
       )}
 

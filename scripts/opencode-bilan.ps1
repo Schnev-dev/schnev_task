@@ -41,8 +41,15 @@ $s = $bilan.statistiques
 Write-Host ""
 Write-Host "=== Chiffres ($($s.periode_jours) jours) ===" -ForegroundColor Blue
 Write-Host "Tâches : $($s.taches_total) au total, $($s.taches_terminees) terminées ($($s.taches_terminees_periode) sur la période), $($s.taches_en_cours) en cours, $($s.taches_en_attente) en attente, $($s.taches_en_retard) en retard"
-Write-Host "Ponctualité : $($s.taches_terminees_a_temps) terminées à temps sur $($s.taches_avec_echeance) avec échéance ($($s.taux_acheve_a_temps) %)"
+if ($s.ponctualite_denominateur -eq 0) {
+  Write-Host "Ponctualité : aucune donnée (aucune tâche terminée dans la période avec échéance exploitable)"
+} else {
+  Write-Host "Ponctualité : $($s.ponctualite_numerateur)/$($s.ponctualite_denominateur) terminées à temps ($($s.taux_acheve_a_temps) %)"
+}
 Write-Host "Étapes : $($s.etapes_terminees)/$($s.etapes_total) cochées, dont $($s.etapes_cochees_periode) sur la période"
+if ($s.taches_echeance_non_exploitable -gt 0) {
+  Write-Host "ATTENTION : $($s.taches_echeance_non_exploitable) échéance(s) sans fuseau horaire, exclues du calcul (à corriger)." -ForegroundColor Yellow
+}
 Write-Host ""
 Write-Host "=== Rapport (bilan $($bilan.id)) ===" -ForegroundColor Blue
 Write-Host $bilan.rapport

@@ -10,11 +10,13 @@ export interface StatistiquesBilan {
   taches_en_attente: number;
   taches_en_retard: number;
   taches_avec_echeance: number;
-  taches_terminees_a_temps: number;
-  taux_acheve_a_temps: number;
+  taches_echeance_non_exploitable: number;
   etapes_total: number;
   etapes_terminees: number;
   etapes_cochees_periode: number;
+  ponctualite_numerateur: number;
+  ponctualite_denominateur: number;
+  taux_acheve_a_temps: number;
 }
 
 export interface Bilan {
