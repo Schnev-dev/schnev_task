@@ -71,6 +71,7 @@ def initialiser(conn: sqlite3.Connection) -> None:
     }
     if "date_terminee" not in colonnes_etapes:
         conn.execute("ALTER TABLE etapes ADD COLUMN date_terminee TEXT")
+    _migrer_dates_utc(conn)
     conn.commit()
 
 
@@ -109,6 +110,19 @@ def lire_tache(conn: sqlite3.Connection, tache_id: int) -> dict[str, Any]:
 def lister_taches(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     lignes = conn.execute("SELECT * FROM taches ORDER BY id").fetchall()
     return [dict(ligne) for ligne in lignes]
+
+
+def lire_detail_tache(
+    conn: sqlite3.Connection, tache_id: int
+) -> dict[str, Any]:
+    detail = lire_tache(conn, tache_id)
+    etapes = lister_etapes(conn, tache_id)
+    detail["etapes"] = etapes
+    detail["progression"] = {
+        "terminees": sum(etape["terminee"] for etape in etapes),
+        "total": len(etapes),
+    }
+    return detail
 
 
 def modifier_tache(
@@ -278,3 +292,35 @@ def _iso(valeur: datetime | None) -> str | None:
     if valeur is None:
         return None
     return valeur.astimezone(timezone.utc).isoformat()
+
+
+def _migrer_dates_utc(conn: sqlite3.Connection) -> None:
+    colonnes = (
+        ("taches", "date_creation"),
+        ("taches", "date_modification"),
+        ("taches", "date_echeance"),
+        ("taches", "date_fin"),
+        ("etapes", "date_terminee"),
+    )
+    for table, colonne in colonnes:
+        colonnes_table = {
+            ligne["name"]
+            for ligne in conn.execute(f"PRAGMA table_info({table})")
+        }
+        if colonne not in colonnes_table:
+            continue
+        lignes = conn.execute(
+            f"SELECT id, {colonne} FROM {table} WHERE {colonne} IS NOT NULL"
+        ).fetchall()
+        for ligne in lignes:
+            valeur = ligne[colonne]
+            try:
+                date = datetime.fromisoformat(valeur)
+            except (TypeError, ValueError):
+                continue
+            if date.tzinfo is None:
+                continue
+            conn.execute(
+                f"UPDATE {table} SET {colonne} = ? WHERE id = ?",
+                (date.astimezone(timezone.utc).isoformat(), ligne["id"]),
+            )

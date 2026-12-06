@@ -83,3 +83,33 @@ class EtapeUpdate(BaseModel):
 
     def champs_envoyes(self) -> dict[str, Any]:
         return self.model_dump(exclude_unset=True)
+
+
+class EtapeRead(BaseModel):
+    id: int
+    tache_id: int
+    titre: str
+    position: int
+    terminee: bool
+    date_terminee: datetime | None = None
+
+
+class TacheRead(BaseModel):
+    id: int
+    titre: str
+    description: str
+    statut: StatutTache
+    date_creation: datetime
+    date_modification: datetime
+    date_echeance: datetime | None = None
+    date_fin: datetime | None = None
+
+
+class ProgressionRead(BaseModel):
+    terminees: int
+    total: int
+
+
+class TacheDetailRead(TacheRead):
+    etapes: list[EtapeRead]
+    progression: ProgressionRead
